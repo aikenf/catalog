@@ -1,0 +1,7 @@
+Catalog API v1 schema and portions of scripts/build_catalog.py are adapted from
+https://github.com/kreier/catalog, Copyright 2027 Matthias Kreier, and are
+licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The adapted files were modified for the aikenf account catalog, including
+account-specific OpenAPI metadata, release/tag version resolution, and
+required contribution history generation.

@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Searchable catalog of public GitHub repositories owned by aikenf.">
+  <title>GitHub Repository Catalog — aikenf</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f5f7fb, #0d1117);
+      --card: light-dark(#fff, #161b22);
+      --border: light-dark(#d8deea, #30363d);
+      --row: light-dark(#e6eaf1, #21262d);
+      --text: light-dark(#172033, #e6edf3);
+      --muted: light-dark(#536078, #8b949e);
+      --accent: light-dark(#1558a6, #58a6ff);
+      font: 15px/1.55 system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header, main, footer { max-width: 1280px; margin: auto; padding: 1.5rem clamp(1rem, 3vw, 2rem); }
+    header { padding-top: 2.5rem; }
+    h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.4rem); }
+    h2 { margin: 0; font-size: 1.25rem; }
+    p { color: var(--muted); }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .subtitle { margin: .35rem 0 1.4rem; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .8rem; }
+    .card, .stat {
+      background: var(--card); border: 1px solid var(--border); border-radius: .75rem; padding: 1rem;
+    }
+    .stat-label { color: var(--muted); font-size: .78rem; text-transform: uppercase; }
+    .stat-value { font-size: 1.55rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    section { margin-top: 2rem; }
+    .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; }
+    .tools { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: .75rem; }
+    input, select {
+      font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--border);
+      border-radius: .5rem; padding: .5rem .7rem;
+    }
+    input[type="search"] { flex: 1 1 280px; min-width: 220px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: .75rem; background: var(--card); }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: .9rem; }
+    th, td { padding: .7rem .8rem; border-top: 1px solid var(--row); vertical-align: top; }
+    thead th { border-top: 0; color: var(--muted); font-size: .78rem; text-transform: uppercase; white-space: nowrap; }
+    td.numeric, th.numeric { text-align: right; font-variant-numeric: tabular-nums; }
+    td.description { min-width: 220px; white-space: normal; color: var(--muted); }
+    .repo-name { font-weight: 650; }
+    .badge { display: inline-block; margin-left: .35rem; padding: .08rem .4rem; border-radius: 999px; background: var(--bg); color: var(--muted); font-size: .72rem; }
+    .api-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .8rem; }
+    .api-item p { margin: .4rem 0 0; font-size: .88rem; }
+    .message { margin: .5rem 0; color: var(--muted); }
+    footer { border-top: 1px solid var(--row); margin-top: 2rem; font-size: .85rem; }
+    @media (max-width: 640px) { header { padding-top: 1.5rem; } th, td { padding: .6rem; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>GitHub Repository Catalog</h1>
+    <p class="subtitle">Public repositories owned by <a href="https://github.com/aikenf">@aikenf</a>, searchable and refreshed by GitHub Actions.</p>
+    <div class="stats" aria-label="Account statistics">
+      <div class="stat"><div class="stat-label">Public repositories</div><div class="stat-value" id="repo-count">—</div></div>
+      <div class="stat"><div class="stat-label">Default-branch commits</div><div class="stat-value" id="commit-count">—</div></div>
+      <div class="stat"><div class="stat-label">Stars</div><div class="stat-value" id="star-count">—</div></div>
+      <div class="stat"><div class="stat-label">All-time contributions</div><div class="stat-value" id="contribution-count">—</div></div>
+    </div>
+  </header>
+
+  <main>
+    <section aria-labelledby="repos-title">
+      <div class="section-heading">
+        <h2 id="repos-title">Repositories</h2>
+        <span class="message" id="generated-at"></span>
+      </div>
+      <div class="tools">
+        <input id="search" type="search" placeholder="Search name, description, language, topic, license…">
+        <select id="filter" aria-label="Filter repositories">
+          <option value="all">All repositories</option>
+          <option value="original">Original repositories</option>
+          <option value="fork">Forks</option>
+          <option value="pages">Pages-enabled</option>
+          <option value="archived">Archived</option>
+        </select>
+        <select id="sort" aria-label="Sort repositories">
+          <option value="updated_at:desc">Recently updated</option>
+          <option value="created_at:desc">Recently created</option>
+          <option value="stars:desc">Most stars</option>
+          <option value="commit_count:desc">Most commits</option>
+          <option value="name:asc">Name A–Z</option>
+        </select>
+      </div>
+      <p class="message" id="repo-message" role="status">Loading public repository catalog…</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Repository</th>
+              <th scope="col">Description</th>
+              <th scope="col">Language</th>
+              <th scope="col">Version</th>
+              <th scope="col">License</th>
+              <th scope="col" class="numeric">Stars</th>
+              <th scope="col" class="numeric">Commits</th>
+            </tr>
+          </thead>
+          <tbody id="repos"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="contributions-title">
+      <div class="section-heading"><h2 id="contributions-title">Contributions</h2></div>
+      <p class="message" id="contributions-message">Loading contribution history…</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Year</th><th scope="col" class="numeric">Contributions</th><th scope="col" class="numeric">Active days</th></tr></thead>
+          <tbody id="years"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="api-title">
+      <div class="section-heading"><h2 id="api-title">Catalog API v1</h2></div>
+      <div class="api-list">
+        <article class="card api-item"><a href="api/v1/catalog.json"><code>/api/v1/catalog.json</code></a><p>Public repository inventory, statistics, and generation metadata.</p></article>
+        <article class="card api-item"><a href="api/v1/contributions.json"><code>/api/v1/contributions.json</code></a><p>Year/month counts, active days, and contribution streaks.</p></article>
+        <article class="card api-item"><a href="api/v1/status.json"><code>/api/v1/status.json</code></a><p>Build and site statistics compatible with kreier/status-api.</p></article>
+        <article class="card api-item"><a href="api/v1/openapi.yaml"><code>/api/v1/openapi.yaml</code></a> · <a href="api/v1/openapi.json">JSON</a><p>OpenAPI 3.1.0 specification.</p></article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Catalog API v1 based on <a href="https://github.com/kreier/catalog">kreier/catalog</a>.
+    <span id="updated"></span>
+  </footer>
+
+  <script>
+    const format = (value) => typeof value === "number" ? value.toLocaleString() : "—";
+    const repositories = [];
+    const search = document.querySelector("#search");
+    const filter = document.querySelector("#filter");
+    const sort = document.querySelector("#sort");
+
+    function renderRepositories() {
+      const query = search.value.trim().toLocaleLowerCase();
+      const mode = filter.value;
+      const [key, direction] = sort.value.split(":");
+      const sign = direction === "asc" ? 1 : -1;
+      const rows = repositories.filter((repo) => {
+        if (mode === "original" && repo.fork) return false;
+        if (mode === "fork" && !repo.fork) return false;
+        if (mode === "pages" && !repo.has_pages) return false;
+        if (mode === "archived" && !repo.archived) return false;
+        const searchable = [
+          repo.name, repo.description, repo.primary_language, repo.license, repo.version,
+          ...(repo.languages || []).map((language) => language.name),
+          ...(repo.topics || []),
+        ].filter(Boolean).join(" ").toLocaleLowerCase();
+        return searchable.includes(query);
+      });
+      rows.sort((a, b) => {
+        const left = a[key];
+        const right = b[key];
+        if (left == null && right == null) return a.name.localeCompare(b.name);
+        if (left == null) return 1;
+        if (right == null) return -1;
+        if (typeof left === "number" && typeof right === "number") return (left - right) * sign;
+        return String(left).localeCompare(String(right)) * sign;
+      });
+
+      const body = document.querySelector("#repos");
+      body.replaceChildren();
+      for (const repo of rows) {
+        const row = document.createElement("tr");
+        const name = document.createElement("td");
+        const link = document.createElement("a");
+        link.className = "repo-name";
+        link.href = repo.html_url;
+        link.textContent = repo.name;
+        name.append(link);
+        for (const [condition, label] of [[repo.fork, "fork"], [repo.archived, "archived"], [repo.has_pages, "Pages"]]) {
+          if (condition) {
+            const badge = document.createElement("span");
+            badge.className = "badge";
+            badge.textContent = label;
+            name.append(badge);
+          }
+        }
+        row.append(name);
+        const values = [
+          repo.description || "—",
+          repo.languages?.length ? repo.languages.map((language) => language.name).join(", ") : (repo.primary_language || "—"),
+          repo.version || "—",
+          repo.license || "—",
+          format(repo.stars),
+          format(repo.commit_count),
+        ];
+        values.forEach((value, index) => {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          if (index >= 4) cell.className = "numeric";
+          row.append(cell);
+        });
+        body.append(row);
+      }
+      document.querySelector("#repo-message").textContent =
+        `Showing ${rows.length.toLocaleString()} of ${repositories.length.toLocaleString()} public repositories.`;
+    }
+
+    search.addEventListener("input", renderRepositories);
+    for (const control of [filter, sort]) control.addEventListener("change", renderRepositories);
+
+    fetch("api/v1/catalog.json")
+      .then((response) => { if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.json(); })
+      .then((catalog) => {
+        repositories.push(...(catalog.repositories || []));
+        const summary = catalog.summary || {};
+        document.querySelector("#repo-count").textContent = format(summary.public_repositories);
+        document.querySelector("#commit-count").textContent = format(summary.total_commits_default_branch);
+        document.querySelector("#star-count").textContent = format(summary.total_stars);
+        const generated = catalog.generated_at || "";
+        document.querySelector("#generated-at").textContent = generated ? `Generated ${generated.slice(0, 10)} UTC` : "";
+        document.querySelector("#updated").textContent = generated ? ` Updated ${generated}.` : "";
+        renderRepositories();
+      })
+      .catch(() => { document.querySelector("#repo-message").textContent = "The public repository catalog could not be loaded."; });
+
+    fetch("api/v1/contributions.json")
+      .then((response) => { if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.json(); })
+      .then((data) => {
+        const totals = data.totals || {};
+        document.querySelector("#contribution-count").textContent = format(totals.total_contributions);
+        document.querySelector("#contributions-message").textContent =
+          `${format(totals.active_days)} active days · current streak ${format(totals.current_streak_days)} days · longest streak ${format(totals.longest_streak_days)} days`;
+        const body = document.querySelector("#years");
+        body.replaceChildren();
+        for (const year of [...(data.years || [])].sort((a, b) => b.year - a.year)) {
+          const row = document.createElement("tr");
+          for (const value of [year.year, format(year.total_contributions), format(year.active_days)]) {
+            const cell = document.createElement("td");
+            cell.textContent = String(value);
+            if (value !== year.year) cell.className = "numeric";
+            row.append(cell);
+          }
+          body.append(row);
+        }
+      })
+      .catch(() => { document.querySelector("#contributions-message").textContent = "Contribution history could not be loaded."; });
+  </script>
+</body>
+</html>

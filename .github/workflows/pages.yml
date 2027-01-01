@@ -1,0 +1,63 @@
+name: Build and deploy catalog
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "27 4 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out repository and reachable tags
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v6
+
+      - name: Build Catalog API v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p _site
+          cp index.html _site/index.html
+          mkdir -p _site/api/v1
+          cp api/v1/openapi.yaml api/v1/openapi.json _site/api/v1/
+          python3 scripts/build_catalog.py \
+            --owner aikenf \
+            --output-dir _site \
+            --skip-status-cache \
+            --skip-accounts
+
+      - name: Generate status metadata
+        uses: kreier/status-api/.github/actions/generate-status@main
+        with:
+          site_dir: ./_site
+          build_type: static
+          source_path: .
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
