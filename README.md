@@ -1,5 +1,8 @@
 # aikenf GitHub Repository Catalog
 
+[![License](https://img.shields.io/github/license/aikenf/catalog)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/aikenf/catalog)](https://github.com/aikenf/catalog/releases/latest)
+
 A searchable catalog of the public repositories owned by [@aikenf](https://github.com/aikenf), published with GitHub Pages and refreshed monthly.
 
 ## Catalog API v1
@@ -29,3 +32,7 @@ python3 scripts/build_catalog.py --owner aikenf --output-dir _site --skip-status
 ```
 
 The workflow also writes `/api/v1/status.json` before deploying the Pages artifact.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for release history.
